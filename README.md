@@ -2,6 +2,8 @@
 
 An end-to-end machine learning and Explainable AI (XAI) project for cardiovascular disease risk assessment using the `cardio_train.csv` dataset (70,000 clinical records). The project benchmarks six classification algorithms with and without Principal Component Analysis (PCA), applies zero-leakage preprocessing, explains predictions via SHAP and LIME, and includes a standalone interactive web dashboard styled as a clinical ECG report.
 
+**Live Frontend Demo:** https://cardio-pulse-diagnostics.vercel.app
+
 ---
 
 ## Project Structure
