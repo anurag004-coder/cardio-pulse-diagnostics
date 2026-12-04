@@ -1,0 +1,7 @@
+Model,AUC (No PCA),AUC (With PCA),Difference,Recommendation
+Logistic Regression,0.7965,0.7969,+0.0004,PCA Preferred (+0.0004 AUC; lower dimensional manifold)
+SVM,0.8031,0.8035,+0.0004,PCA Preferred (+0.0004 AUC; lower dimensional manifold)
+Decision Tree,0.777,0.7776,+0.0006,PCA Preferred (+0.0006 AUC; lower dimensional manifold)
+Random Forest,0.795,0.8014,+0.0064,PCA Preferred (+0.0064 AUC; decorrelates collinear BP/BMI)
+AdaBoost,0.7898,0.7909,+0.0011,PCA Preferred (+0.0011 AUC; lower dimensional manifold)
+XGBoost,0.7964,0.7997,+0.0033,PCA Preferred (+0.0033 AUC; decorrelates collinear BP/BMI)

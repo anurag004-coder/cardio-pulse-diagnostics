@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.DS_Store
+Thumbs.db
+outputs/preview_*.png
+outputs/sem5_*.png
+outputs/frontend_screenshot.png
+outputs/raw_1025_benchmark/

@@ -1,0 +1,271 @@
+{
+  "metadata": {
+    "total_raw_rows": 70000,
+    "duplicate_rows": 0,
+    "anomalies_removed": 1437,
+    "clean_rows": 6000,
+    "num_features": 14,
+    "target_column": "cardio",
+    "target_distribution": {
+      "0": 3048,
+      "1": 2952
+    },
+    "missing_values": 0,
+    "dropped_duplicates": false
+  },
+  "pca_info": {
+    "n_components": 10,
+    "variance_retained": 0.9661303565142972,
+    "target_variance_threshold": 0.9
+  },
+  "best_overall_model": {
+    "name": "SVM",
+    "pipeline": "With PCA",
+    "auc": 0.8034704084467909,
+    "accuracy": 0.7508333333333334,
+    "recall": 0.6932203389830508,
+    "precision": 0.7760910815939279,
+    "f1": 0.7323187108325873,
+    "cv_auc_mean": 0.7834703521040566
+  },
+  "best_no_pca_model": {
+    "name": "SVM",
+    "auc": 0.8030814115031952,
+    "accuracy": 0.75,
+    "recall": 0.6949152542372882,
+    "precision": 0.7735849056603774,
+    "f1": 0.7321428571428571
+  },
+  "comparison_table": [
+    {
+      "Model": "Logistic Regression",
+      "AUC (No PCA)": 0.7965,
+      "AUC (With PCA)": 0.7969,
+      "Difference": "+0.0004",
+      "Recommendation": "PCA Preferred (+0.0004 AUC; lower dimensional manifold)"
+    },
+    {
+      "Model": "SVM",
+      "AUC (No PCA)": 0.8031,
+      "AUC (With PCA)": 0.8035,
+      "Difference": "+0.0004",
+      "Recommendation": "PCA Preferred (+0.0004 AUC; lower dimensional manifold)"
+    },
+    {
+      "Model": "Decision Tree",
+      "AUC (No PCA)": 0.777,
+      "AUC (With PCA)": 0.7776,
+      "Difference": "+0.0006",
+      "Recommendation": "PCA Preferred (+0.0006 AUC; lower dimensional manifold)"
+    },
+    {
+      "Model": "Random Forest",
+      "AUC (No PCA)": 0.795,
+      "AUC (With PCA)": 0.8014,
+      "Difference": "+0.0064",
+      "Recommendation": "PCA Preferred (+0.0064 AUC; decorrelates collinear BP/BMI)"
+    },
+    {
+      "Model": "AdaBoost",
+      "AUC (No PCA)": 0.7898,
+      "AUC (With PCA)": 0.7909,
+      "Difference": "+0.0011",
+      "Recommendation": "PCA Preferred (+0.0011 AUC; lower dimensional manifold)"
+    },
+    {
+      "Model": "XGBoost",
+      "AUC (No PCA)": 0.7964,
+      "AUC (With PCA)": 0.7997,
+      "Difference": "+0.0033",
+      "Recommendation": "PCA Preferred (+0.0033 AUC; decorrelates collinear BP/BMI)"
+    }
+  ],
+  "metrics_full": [
+    {
+      "Model": "Logistic Regression",
+      "Pipeline": "No PCA",
+      "ROC-AUC": 0.7965,
+      "Accuracy": 0.7425,
+      "Precision": 0.7646,
+      "Recall (Sensitivity)": 0.6881,
+      "F1-Score": 0.7244,
+      "Specificity": 0.7951,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7890 \u00b1 0.0185"
+    },
+    {
+      "Model": "SVM",
+      "Pipeline": "No PCA",
+      "ROC-AUC": 0.8031,
+      "Accuracy": 0.75,
+      "Precision": 0.7736,
+      "Recall (Sensitivity)": 0.6949,
+      "F1-Score": 0.7321,
+      "Specificity": 0.8033,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7834 \u00b1 0.0176"
+    },
+    {
+      "Model": "Decision Tree",
+      "Pipeline": "No PCA",
+      "ROC-AUC": 0.777,
+      "Accuracy": 0.7417,
+      "Precision": 0.7632,
+      "Recall (Sensitivity)": 0.6881,
+      "F1-Score": 0.7237,
+      "Specificity": 0.7934,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7698 \u00b1 0.0231"
+    },
+    {
+      "Model": "Random Forest",
+      "Pipeline": "No PCA",
+      "ROC-AUC": 0.795,
+      "Accuracy": 0.7475,
+      "Precision": 0.7797,
+      "Recall (Sensitivity)": 0.678,
+      "F1-Score": 0.7253,
+      "Specificity": 0.8148,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7930 \u00b1 0.0238"
+    },
+    {
+      "Model": "AdaBoost",
+      "Pipeline": "No PCA",
+      "ROC-AUC": 0.7898,
+      "Accuracy": 0.7433,
+      "Precision": 0.764,
+      "Recall (Sensitivity)": 0.6915,
+      "F1-Score": 0.726,
+      "Specificity": 0.7934,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7823 \u00b1 0.0248"
+    },
+    {
+      "Model": "XGBoost",
+      "Pipeline": "No PCA",
+      "ROC-AUC": 0.7964,
+      "Accuracy": 0.7425,
+      "Precision": 0.7541,
+      "Recall (Sensitivity)": 0.7068,
+      "F1-Score": 0.7297,
+      "Specificity": 0.777,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7965 \u00b1 0.0214"
+    },
+    {
+      "Model": "Logistic Regression",
+      "Pipeline": "With PCA",
+      "ROC-AUC": 0.7969,
+      "Accuracy": 0.7442,
+      "Precision": 0.7655,
+      "Recall (Sensitivity)": 0.6915,
+      "F1-Score": 0.7266,
+      "Specificity": 0.7951,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7893 \u00b1 0.0187"
+    },
+    {
+      "Model": "SVM",
+      "Pipeline": "With PCA",
+      "ROC-AUC": 0.8035,
+      "Accuracy": 0.7508,
+      "Precision": 0.7761,
+      "Recall (Sensitivity)": 0.6932,
+      "F1-Score": 0.7323,
+      "Specificity": 0.8066,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7835 \u00b1 0.0181"
+    },
+    {
+      "Model": "Decision Tree",
+      "Pipeline": "With PCA",
+      "ROC-AUC": 0.7776,
+      "Accuracy": 0.745,
+      "Precision": 0.762,
+      "Recall (Sensitivity)": 0.7,
+      "F1-Score": 0.7297,
+      "Specificity": 0.7885,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7605 \u00b1 0.0228"
+    },
+    {
+      "Model": "Random Forest",
+      "Pipeline": "With PCA",
+      "ROC-AUC": 0.8014,
+      "Accuracy": 0.7592,
+      "Precision": 0.7761,
+      "Recall (Sensitivity)": 0.7169,
+      "F1-Score": 0.7454,
+      "Specificity": 0.8,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7894 \u00b1 0.0208"
+    },
+    {
+      "Model": "AdaBoost",
+      "Pipeline": "With PCA",
+      "ROC-AUC": 0.7909,
+      "Accuracy": 0.7475,
+      "Precision": 0.7754,
+      "Recall (Sensitivity)": 0.6847,
+      "F1-Score": 0.7273,
+      "Specificity": 0.8082,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7807 \u00b1 0.0198"
+    },
+    {
+      "Model": "XGBoost",
+      "Pipeline": "With PCA",
+      "ROC-AUC": 0.7997,
+      "Accuracy": 0.7417,
+      "Precision": 0.7536,
+      "Recall (Sensitivity)": 0.7051,
+      "F1-Score": 0.7285,
+      "Specificity": 0.777,
+      "CV ROC-AUC (Mean \u00b1 Std)": "0.7912 \u00b1 0.0187"
+    }
+  ],
+  "shap_top_features": [
+    "age_years",
+    "cholesterol",
+    "ap_hi",
+    "pulse_pressure",
+    "map",
+    "bmi",
+    "ap_lo",
+    "active",
+    "gluc",
+    "height",
+    "smoke",
+    "gender",
+    "weight",
+    "alco"
+  ],
+  "lime_patient_0": {
+    "prob_healthy": 0.5984898815437038,
+    "prob_disease": 0.40151011845629625,
+    "rules": [
+      [
+        "ap_hi <= -0.40",
+        -0.13080334208998595
+      ],
+      [
+        "map <= -0.27",
+        -0.11629276953321116
+      ],
+      [
+        "pulse_pressure <= -0.46",
+        -0.11581932733328844
+      ],
+      [
+        "cholesterol <= -0.53",
+        -0.11175696820572725
+      ],
+      [
+        "bmi > 0.54",
+        0.10781241514883058
+      ],
+      [
+        "ap_lo <= -0.13",
+        -0.0945227317403046
+      ],
+      [
+        "smoke <= -0.30",
+        0.08504536311410361
+      ],
+      [
+        "gluc <= -0.39",
+        0.0535741471592333
+      ]
+    ]
+  }
+}

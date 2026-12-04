@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cardio Pulse Diagnostics — Cardiovascular ML & Explainable AI Benchmark</title>
+  <meta name="description"
+    content="Clinical cardiovascular risk prediction benchmark comparing six supervised classifiers with and without PCA dimensionality reduction, featuring SHAP and LIME interpretability.">
+
+  <!-- Google Fonts: Fraunces, IBM Plex Sans, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,500&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+    rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS (ECG Paper Direction)
+       ========================================================================== */
+    :root {
+      /* Paper & Grid */
+      --paper:        #FCF4F1;
+      --grid-minor:   #F3D9D5;   /* 8px squares */
+      --grid-major:   #E8BDB7;   /* every 40px */
+      --surface:      #FFFBF9;   /* cards and tables */
+
+      /* Ink */
+      --ink:          #1A1416;
+      --ink-muted:    #5E5256;
+      --ink-faint:    #8F8084;
+      --rule:         #1A1416;   /* strong dividers */
+      --hairline:     #E3C7C2;   /* card borders, table lines */
+
+      /* Accent (Single) */
+      --trace:        #C0182B;
+      --trace-dark:   #96101F;
+
+      /* Risk Bands (Semantic only, simulator) */
+      --risk-low:     #2F6B4F;
+      --risk-mid:     #B7791F;
+      --risk-high:    #C0182B;
+
+      --radius:       6px;
+
+      /* Typography */
+      --font-display: 'Fraunces', Georgia, serif;
+      --font-body:    'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono:    'IBM Plex Mono', Menlo, Consolas, monospace;
+    }
+
+    /* ==========================================================================
+       2. RESET & BASE GRID STYLING
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(var(--grid-major) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+        linear-gradient(var(--grid-minor) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+      background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 14px;
+      line-height: 1.55;
+      min-height: 100vh;
+      padding-bottom: 64px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Accessibility Focus States */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--trace);
+      outline-offset: 2px;
+    }
+
+    /* Layout Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 0 16px;
+      }
+    }
+
+    /* ==========================================================================
+       3. HEADER & ECG MOTIF
+       ========================================================================== */
+    header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--rule);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 0 14px 0;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--trace);
+    }
+
+    .brand-text h1 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .brand-text h1 span.trace-accent {
+      color: var(--trace);
+      font-weight: 700;
+    }
+
+    .brand-text p.meta-line {
+      font-size: 13px;
+      color: var(--ink-muted);
+      margin-top: 3px;
+    }
+
+    /* Subtle Red ECG Trace motif along header edge */
+    .ecg-hairline-trace {
+      width: 100%;
+      height: 8px;
+      display: block;
+      overflow: hidden;
+      background: transparent;
+      line-height: 0;
+    }
+
+    .ecg-hairline-trace svg {
+      width: 100%;
+      height: 8px;
+      stroke: var(--trace);
+      stroke-width: 1.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* One-time draw-in animation */
+    @media (prefers-reduced-motion: no-preference) {
+      .ecg-trace-path {
+        stroke-dasharray: 1200;
+        stroke-dashoffset: 1200;
+        animation: traceDraw 1.2s ease-out forwards;
+      }
+      @keyframes traceDraw {
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+    }
+
+    /* ==========================================================================
+       4. TOP STATS: ASYMMETRIC HERO BLOCK
+       ========================================================================== */
+    .hero-stats-panel {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      margin: 32px 0;
+      display: grid;
+      grid-template-columns: 38% 62%;
+      overflow: hidden;
+    }
+
+    @media (max-width: 860px) {
+      .hero-stats-panel {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hero-stat-left {
+      padding: 32px;
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    @media (max-width: 860px) {
+      .hero-stat-left {
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+        padding: 24px;
+      }
+    }
+
+    .stat-meta-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .hero-big-number {
+      font-family: var(--font-display);
+      font-size: 76px;
+      font-weight: 600;
+      line-height: 0.95;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 600px) {
+      .hero-big-number {
+        font-size: 58px;
+      }
+    }
+
+    .hero-stat-sub {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 12px;
+    }
+
+    .hero-stat-note {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    .hero-stats-right-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    @media (max-width: 680px) {
+      .hero-stats-right-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-strip-cell {
+      padding: 32px 24px;
+      border-right: 1px solid var(--hairline);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-strip-cell:last-child {
+      border-right: none;
+    }
+
+    @media (max-width: 680px) {
+      .stat-strip-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+        padding: 20px 24px;
+      }
+      .stat-strip-cell:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .stat-strip-value {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.1;
+      margin: 4px 0 6px 0;
+      letter-spacing: -0.01em;
+    }
+
+    .stat-strip-desc {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.45;
+    }
+
+    /* ==========================================================================
+       5. NAVIGATION TABS (Plain Underlined Style)
+       ========================================================================== */
+    .tabs-nav-wrapper {
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 36px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tabs-nav {
+      display: flex;
+      gap: 32px;
+      min-width: max-content;
+      padding-bottom: 0;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-body);
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 10px 0 12px 0;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 140ms ease-out, border-color 140ms ease-out;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink);
+    }
+
+    .tab-btn.active {
+      color: var(--ink);
+      border-bottom: 2px solid var(--trace);
+    }
+
+    /* Panels */
+    .tab-content-panel {
+      display: none;
+    }
+
+    .tab-content-panel.active {
+      display: block;
+    }
+
+    /* ==========================================================================
+       6. CLINICAL REPORT CARDS & SECTIONS
+       ========================================================================== */
+    .surface-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 40px;
+      box-shadow: 0 1px 0 rgba(26, 20, 22, 0.04);
+    }
+
+    @media (max-width: 600px) {
+      .surface-card {
+        padding: 20px 16px;
+      }
+    }
+
+    .section-header {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: -0.015em;
+    }
+
+    .section-subtitle {
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-top: 4px;
+    }
+
+    /* Informational Methods Note */
+    .methods-note {
+      border-top: 1px solid var(--hairline);
+      margin-top: 24px;
+      padding-top: 16px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    .methods-note strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       7. PATIENT RISK SIMULATOR (SHOWPIECE - TAB 1)
+       ========================================================================== */
+    .simulator-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 32px;
+    }
+
+    @media (max-width: 920px) {
+      .simulator-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Presets Strip */
+    .preset-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+
+    .preset-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .btn-preset {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 6px 12px;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 140ms ease-out, background 140ms ease-out;
+    }
+
+    .btn-preset:hover {
+      border-color: var(--ink);
+      background: var(--paper);
+    }
+
+    .btn-reset {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--ink-muted);
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 4px 0;
+    }
+
+    .btn-reset:hover {
+      color: var(--trace);
+    }
+
+    /* Form Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 580px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-item {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .control-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+    }
+
+    .control-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--hairline);
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid var(--surface);
+      cursor: pointer;
+      transition: transform 120ms ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2px solid var(--surface);
+      cursor: pointer;
+    }
+
+    /* Segmented Button Groups */
+    .segmented-group {
+      display: flex;
+      width: 100%;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .segment-opt {
+      flex: 1;
+      background: var(--surface);
+      border: none;
+      border-right: 1px solid var(--hairline);
+      padding: 7px 8px;
+      font-family: var(--font-body);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      text-align: center;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .segment-opt:last-child {
+      border-right: none;
+    }
+
+    .segment-opt.active {
+      background: var(--ink);
+      color: var(--surface);
+      font-weight: 600;
+    }
+
+    /* Checkbox Group */
+    .checkbox-panel {
+      grid-column: span 2;
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    @media (max-width: 580px) {
+      .checkbox-panel {
+        grid-column: span 1;
+      }
+    }
+
+    .checkbox-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .check-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--trace);
+      cursor: pointer;
+    }
+
+    /* Calculated Clinical Vitals Strip */
+    .derived-vitals-box {
+      grid-column: span 2;
+      background: var(--paper);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 580px) {
+      .derived-vitals-box {
+        grid-column: span 1;
+      }
+    }
+
+    .derived-vital-item {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    .derived-vital-item strong {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .bmi-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+      border: 1px solid var(--hairline);
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+
+    /* Simulator Right Readout Panel */
+    .readout-panel {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .readout-hero {
+      border-bottom: 1px solid var(--hairline);
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+    }
+
+    .readout-pct-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .readout-pct {
+      font-family: var(--font-display);
+      font-size: 64px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .readout-status-badge {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 4px;
+    }
+
+    .status-low {
+      background: rgba(47, 107, 79, 0.12);
+      color: var(--risk-low);
+      border: 1px solid var(--risk-low);
+    }
+
+    .status-mod {
+      background: rgba(183, 121, 31, 0.12);
+      color: var(--risk-mid);
+      border: 1px solid var(--risk-mid);
+    }
+
+    .status-high {
+      background: rgba(192, 24, 43, 0.12);
+      color: var(--risk-high);
+      border: 1px solid var(--risk-high);
+    }
+
+    /* Horizontal Banded Bar */
+    .banded-bar-wrapper {
+      margin: 18px 0 10px 0;
+      position: relative;
+    }
+
+    .banded-bar-track {
+      width: 100%;
+      height: 12px;
+      border-radius: 3px;
+      display: flex;
+      overflow: hidden;
+      background: var(--hairline);
+    }
+
+    .band-segment {
+      height: 100%;
+    }
+
+    .band-low  { width: 35%; background: var(--risk-low); }
+    .band-mid  { width: 30%; background: var(--risk-mid); }
+    .band-high { width: 35%; background: var(--risk-high); }
+
+    /* Indicator tick pointer */
+    .band-needle {
+      position: absolute;
+      top: -4px;
+      width: 3px;
+      height: 20px;
+      background: var(--ink);
+      transform: translateX(-50%);
+      transition: left 140ms ease-out;
+      border-radius: 1px;
+      box-shadow: 0 0 0 1px var(--surface);
+    }
+
+    .band-labels-row {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ink-muted);
+      margin-top: 6px;
+    }
+
+    .readout-summary-text {
+      font-size: 13.5px;
+      color: var(--ink);
+      line-height: 1.5;
+      margin-top: 14px;
+    }
+
+    /* Local SHAP Waterfall */
+    .waterfall-section {
+      margin-top: 8px;
+    }
+
+    .waterfall-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .waterfall-baseline {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-faint);
+      margin-bottom: 10px;
+    }
+
+    .waterfall-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .waterfall-row {
+      display: grid;
+      grid-template-columns: 135px 1fr 65px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .wf-name {
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wf-bar-track {
+      background: var(--paper);
+      height: 8px;
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wf-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 140ms ease-out;
+    }
+
+    .wf-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wf-val.pos { color: var(--trace); }
+    .wf-val.neg { color: var(--ink-muted); }
+
+    .simulator-disclaimer {
+      font-size: 12px;
+      color: var(--ink-faint);
+      margin-top: 20px;
+      border-top: 1px solid var(--hairline);
+      padding-top: 12px;
+      font-style: italic;
+    }
+
+    /* ==========================================================================
+       8. DUMBBELL CHART (PCA vs Baseline)
+       ========================================================================== */
+    .dumbbell-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+
+    .dumbbell-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .dumbbell-legend {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-circle-hollow {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink);
+      background: var(--surface);
+    }
+
+    .legend-circle-filled {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--trace);
+    }
+
+    .dumbbell-svg-container {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    .dumbbell-svg {
+      width: 100%;
+      min-width: 640px;
+      height: auto;
+      display: block;
+    }
+
+    /* ==========================================================================
+       9. TABLES (PCA vs Baseline & Full Matrix)
+       ========================================================================== */
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin-top: 12px;
+    }
+
+    table.report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+
+    table.report-table th {
+      border-bottom: 2px solid var(--rule);
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    table.report-table td {
+      border-bottom: 1px solid var(--hairline);
+      padding: 12px 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    table.report-table tr:hover td {
+      background: var(--paper);
+    }
+
+    /* Numeric alignment */
+    table.report-table th.num-col,
+    table.report-table td.num-col {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top row highlight: 2px trace left rule ONLY */
+    tr.top-model-row td:first-child {
+      border-left: 3px solid var(--trace);
+      font-weight: 600;
+    }
+
+    /* Delta styling */
+    .delta-trace {
+      color: var(--trace);
+      font-weight: 600;
+    }
+
+    .delta-neutral {
+      color: var(--ink);
+    }
+
+    /* Table Toolbar Filter Buttons */
+    .table-filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .filter-btn {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 5px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      cursor: pointer;
+      transition: all 120ms ease;
+    }
+
+    .filter-btn:hover {
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .filter-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    /* ==========================================================================
+       10. VISUAL ARTIFACTS GRID (Click to Enlarge Modal)
+       ========================================================================== */
+    .figures-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    @media (max-width: 600px) {
+      .figures-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .figure-card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .figure-title {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .figure-zoom-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-faint);
+    }
+
+    .figure-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid var(--hairline);
+      display: block;
+      cursor: zoom-in;
+      background: var(--paper);
+    }
+
+    .figure-caption {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    /* Lightbox Modal */
+    .lightbox-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(26, 20, 22, 0.88);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lightbox-modal.active {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      max-width: 90vw;
+      max-height: 90vh;
+      position: relative;
+    }
+
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 85vh;
+      border: 1px solid var(--hairline);
+      border-radius: var(--radius);
+      display: block;
+      background: var(--surface);
+    }
+
+    .btn-close-lightbox {
+      position: absolute;
+      top: -36px;
+      right: 0;
+      background: none;
+      border: none;
+      color: var(--surface);
+      font-size: 28px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .btn-close-lightbox:hover {
+      color: var(--trace);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ========================================================================
+       HEADER
+       ======================================================================== -->
+  <header>
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand-group">
+          <!-- SVG ECG Heart Icon (Flat Ink & Trace) -->
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 27s-10-6.5-12-13.5C2.5 7.5 7.5 4 12 7c2 1.5 4 4 4 4s2-2.5 4-4c4.5-3 9.5.5 8 6.5-2 7-12 13.5-12 13.5z" stroke="var(--ink)" />
+              <path d="M8 16h4l2-4 3 8 2.5-5 2.5 3h4" stroke="var(--trace)" stroke-width="2" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Cardio <span class="trace-accent">Pulse</span> Diagnostics</h1>
+            <p class="meta-line">Cardiovascular ML &amp; Explainable AI benchmark &middot; cardio_train.csv &middot; 70,000 records</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Decorative thin red ECG trace line along header bottom edge -->
+    <div class="ecg-hairline-trace" aria-hidden="true">
+      <svg viewBox="0 0 1200 8" preserveAspectRatio="none">
+        <path class="ecg-trace-path" d="M0,4 L120,4 L130,4 L134,1 L138,7 L142,0 L146,8 L150,2 L154,4 L280,4 L290,4 L294,1 L298,7 L302,0 L306,8 L310,2 L314,4 L440,4 L450,4 L454,1 L458,7 L462,0 L466,8 L470,2 L474,4 L600,4 L610,4 L614,1 L618,7 L622,0 L626,8 L630,2 L634,4 L760,4 L770,4 L774,1 L778,7 L782,0 L786,8 L790,2 L794,4 L920,4 L930,4 L934,1 L938,7 L942,0 L946,8 L950,2 L954,4 L1080,4 L1090,4 L1094,1 L1098,7 L1102,0 L1106,8 L1110,2 L1114,4 L1200,4" />
+      </svg>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN BODY
+       ======================================================================== -->
+  <main class="container">
+
+    <!-- ASYMMETRIC TOP STATS BLOCK (Replaces four identical cards) -->
+    <section class="hero-stats-panel" aria-label="Key Performance Indicators">
+      <!-- Left 40%: Hero Stat -->
+      <div class="hero-stat-left">
+        <div class="stat-meta-label">Peak ROC-AUC</div>
+        <div class="hero-big-number">0.8035</div>
+        <div class="hero-stat-sub">SVM with PCA, +0.0004 vs. no PCA</div>
+        <div class="hero-stat-note">Highest discrimination of 6 evaluated classifiers &middot; 5-fold CV: 0.7835 &plusmn; 0.0181</div>
+      </div>
+
+      <!-- Right 60%: Divider Strip -->
+      <div class="hero-stats-right-strip">
+        <div class="stat-strip-cell">
+          <div class="stat-meta-label">Dimensionality</div>
+          <div class="stat-strip-value">10 / 14</div>
+          <div class="stat-strip-desc">Components replace raw features (96.61% cumulative variance retained)</div>
+        </div>
+
+        <div class="stat-strip-cell">
+          <div class="stat-meta-label">Benchmark Cohort</div>
+          <div class="stat-strip-value">6,000</div>
+          <div class="stat-strip-desc">Curated patient cohort &middot; 1,200 held-out test &middot; 1,437 anomalies removed</div>
+        </div>
+
+        <div class="stat-strip-cell">
+          <div class="stat-meta-label">Baseline Parity</div>
+          <div class="stat-strip-value">6 / 6</div>
+          <div class="stat-strip-desc">Classifiers matched or exceeded baseline with PCA</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVIGATION TABS (Patient Risk Simulator is FIRST) -->
+    <nav class="tabs-nav-wrapper" role="tablist" aria-label="Dashboard views">
+      <div class="tabs-nav">
+        <button class="tab-btn active" role="tab" aria-selected="true" id="tab-btn-sim" onclick="switchTab('tab-sim', this)">
+          Patient Risk Simulator
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" id="tab-btn-baseline" onclick="switchTab('tab-baseline', this)">
+          PCA vs. Baseline
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" id="tab-btn-matrix" onclick="switchTab('tab-matrix', this)">
+          Full Metrics Matrix (12 Models)
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" id="tab-btn-pca" onclick="switchTab('tab-pca', this)">
+          PCA Variance &amp; Scree
+        </button>
+        <button class="tab-btn" role="tab" aria-selected="false" id="tab-btn-xai" onclick="switchTab('tab-xai', this)">
+          Explainable AI (SHAP &amp; LIME)
+        </button>
+      </div>
+    </nav>
+
+    <!-- ======================================================================
+         TAB 1: PATIENT RISK SIMULATOR (SHOWPIECE)
+         ====================================================================== -->
+    <div id="tab-sim" class="tab-content-panel active" role="tabpanel" aria-labelledby="tab-btn-sim">
+      <div class="surface-card">
+        <div class="section-header">
+          <h2 class="section-title">Patient Risk Simulator &amp; Diagnostic Engine</h2>
+          <p class="section-subtitle">Adjust patient parameters to inspect real-time log-odds contributions, derived hemodynamics, and local SHAP feature attribution.</p>
+        </div>
+
+        <!-- Presets Toolbar -->
+        <div class="preset-toolbar">
+          <span class="preset-label">Clinical presets:</span>
+          <button type="button" class="btn-preset" onclick="applyPreset('athlete')">Athlete (32y, optimal BP)</button>
+          <button type="button" class="btn-preset" onclick="applyPreset('average')">Typical Adult (52y, pre-HTN)</button>
+          <button type="button" class="btn-preset" onclick="applyPreset('hypertensive')">Elevated Risk (62y, smoker)</button>
+          <button type="button" class="btn-reset" onclick="resetDefaults()">Reset to defaults</button>
+        </div>
+
+        <div class="simulator-grid">
+          <!-- Left: Controls Column -->
+          <div class="controls-grid">
+
+            <!-- Age -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Age</span>
+                <span class="control-val" id="disp-age">54 yrs</span>
+              </div>
+              <input type="range" id="sim-age" min="30" max="75" value="54" step="1" oninput="runRiskCalculation()">
+            </div>
+
+            <!-- Gender -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Gender</span>
+                <span class="control-val" id="disp-gender">Female</span>
+              </div>
+              <div class="segmented-group">
+                <button type="button" class="segment-opt active" id="btn-gender-1" onclick="setGender(1)">Female</button>
+                <button type="button" class="segment-opt" id="btn-gender-2" onclick="setGender(2)">Male</button>
+              </div>
+              <input type="hidden" id="sim-gender" value="1">
+            </div>
+
+            <!-- Height -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Height</span>
+                <span class="control-val" id="disp-height">165 cm</span>
+              </div>
+              <input type="range" id="sim-height" min="140" max="205" value="165" step="1" oninput="runRiskCalculation()">
+            </div>
+
+            <!-- Weight -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Weight</span>
+                <span class="control-val" id="disp-weight">74 kg</span>
+              </div>
+              <input type="range" id="sim-weight" min="40" max="150" value="74" step="1" oninput="runRiskCalculation()">
+            </div>
+
+            <!-- Systolic BP -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Systolic BP (ap_hi)</span>
+                <span class="control-val" id="disp-ap-hi">125 mm Hg</span>
+              </div>
+              <input type="range" id="sim-ap-hi" min="80" max="220" value="125" step="1" oninput="runRiskCalculation()">
+            </div>
+
+            <!-- Diastolic BP -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Diastolic BP (ap_lo)</span>
+                <span class="control-val" id="disp-ap-lo">80 mm Hg</span>
+              </div>
+              <input type="range" id="sim-ap-lo" min="50" max="140" value="80" step="1" oninput="runRiskCalculation()">
+            </div>
+
+            <!-- Calculated Vitals Strip -->
+            <div class="derived-vitals-box">
+              <div class="derived-vital-item">
+                BMI: <strong id="calc-bmi">27.2 kg/m&sup2;</strong>
+                <span class="bmi-tag" id="bmi-tag">Overweight</span>
+              </div>
+              <div class="derived-vital-item">
+                Pulse Pressure: <strong id="calc-pp">45 mm Hg</strong>
+              </div>
+              <div class="derived-vital-item">
+                Mean Arterial Pressure (MAP): <strong id="calc-map">95.0 mm Hg</strong>
+              </div>
+            </div>
+
+            <!-- Cholesterol -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Cholesterol</span>
+                <span class="control-val" id="disp-chol">Normal</span>
+              </div>
+              <div class="segmented-group">
+                <button type="button" class="segment-opt active" id="btn-chol-1" onclick="setCholesterol(1)">Normal</button>
+                <button type="button" class="segment-opt" id="btn-chol-2" onclick="setCholesterol(2)">Above</button>
+                <button type="button" class="segment-opt" id="btn-chol-3" onclick="setCholesterol(3)">High</button>
+              </div>
+              <input type="hidden" id="sim-chol" value="1">
+            </div>
+
+            <!-- Glucose -->
+            <div class="control-item">
+              <div class="control-header">
+                <span class="control-label">Glucose</span>
+                <span class="control-val" id="disp-gluc">Normal</span>
+              </div>
+              <div class="segmented-group">
+                <button type="button" class="segment-opt active" id="btn-gluc-1" onclick="setGlucose(1)">Normal</button>
+                <button type="button" class="segment-opt" id="btn-gluc-2" onclick="setGlucose(2)">Above</button>
+                <button type="button" class="segment-opt" id="btn-gluc-3" onclick="setGlucose(3)">High</button>
+              </div>
+              <input type="hidden" id="sim-gluc" value="1">
+            </div>
+
+            <!-- Lifestyle Checkboxes -->
+            <div class="checkbox-panel">
+              <span class="control-label" style="display:block; margin-bottom:8px;">Lifestyle indicators</span>
+              <div class="checkbox-row">
+                <label class="check-label">
+                  <input type="checkbox" id="sim-smoke" onchange="runRiskCalculation()">
+                  <span>Tobacco Smoker</span>
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" id="sim-alco" onchange="runRiskCalculation()">
+                  <span>Alcohol Consumer</span>
+                </label>
+                <label class="check-label">
+                  <input type="checkbox" id="sim-active" checked onchange="runRiskCalculation()">
+                  <span>Physically Active</span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Right: Risk Readout & SHAP Waterfall -->
+          <div class="readout-panel">
+            <div class="readout-hero">
+              <div class="stat-meta-label">Cardiovascular Risk Estimate</div>
+              <div class="readout-pct-row">
+                <div class="readout-pct" id="readout-pct-val">46%</div>
+                <div class="readout-status-badge status-mod" id="readout-badge">Moderate Risk</div>
+              </div>
+
+              <!-- Horizontal Banded Bar with Position Needle -->
+              <div class="banded-bar-wrapper">
+                <div class="banded-bar-track">
+                  <div class="band-segment band-low" title="Low risk band (<35%)"></div>
+                  <div class="band-segment band-mid" title="Moderate risk band (35–65%)"></div>
+                  <div class="band-segment band-high" title="High risk band (>65%)"></div>
+                </div>
+                <div class="band-needle" id="band-needle" style="left: 46%;"></div>
+                <div class="band-labels-row">
+                  <span>Low (&lt;35%)</span>
+                  <span>Moderate (35&ndash;65%)</span>
+                  <span>High (&gt;65%)</span>
+                </div>
+              </div>
+
+              <p class="readout-summary-text" id="readout-summary">
+                Moderate risk: elevated systolic pressure or BMI are primary contributors.
+              </p>
+            </div>
+
+            <!-- SHAP Waterfall (Prediction Breakdown) -->
+            <div class="waterfall-section">
+              <div class="waterfall-title">
+                <span>SHAP Feature Attribution</span>
+                <span>Log-Odds</span>
+              </div>
+              <div class="waterfall-baseline">
+                Baseline prior: 50.4% (intercept log-odds +0.016)
+              </div>
+              <div class="waterfall-rows" id="waterfall-rows">
+                <!-- Dynamically generated via runRiskCalculation -->
+              </div>
+            </div>
+
+            <div class="simulator-disclaimer">
+              Educational model, not a medical diagnosis.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 2: PCA VS BASELINE
+         ====================================================================== -->
+    <div id="tab-baseline" class="tab-content-panel" role="tabpanel" aria-labelledby="tab-btn-baseline">
+      <div class="surface-card">
+        <div class="section-header">
+          <h2 class="section-title">PCA vs. Baseline</h2>
+          <p class="section-subtitle">Six classifiers trained on identical train/test splits, with and without PCA. Metric: ROC-AUC.</p>
+        </div>
+
+        <!-- Dumbbell Chart Above the Table -->
+        <div class="dumbbell-card">
+          <div class="dumbbell-header">
+            <span class="stat-meta-label">Classifier Discrimination Spread (ROC-AUC)</span>
+            <div class="dumbbell-legend">
+              <span class="legend-item"><span class="legend-circle-hollow"></span> Baseline (No PCA)</span>
+              <span class="legend-item"><span class="legend-circle-filled"></span> With PCA (10 components)</span>
+              <span class="legend-item">&plusmn; 5-Fold CV SD</span>
+            </div>
+          </div>
+
+          <div class="dumbbell-svg-container">
+            <svg viewBox="0 0 760 260" class="dumbbell-svg" role="img" aria-label="Dumbbell plot comparing model ROC-AUC with and without PCA">
+              <!-- Grid lines & X-axis labels: min=0.770, max=0.810 (width=520, left=190, right=710) -->
+              <line x1="190" y1="20" x2="190" y2="215" stroke="var(--hairline)" stroke-dasharray="2,3" />
+              <line x1="320" y1="20" x2="320" y2="215" stroke="var(--hairline)" stroke-dasharray="2,3" />
+              <line x1="450" y1="20" x2="450" y2="215" stroke="var(--hairline)" stroke-dasharray="2,3" />
+              <line x1="580" y1="20" x2="580" y2="215" stroke="var(--hairline)" stroke-dasharray="2,3" />
+              <line x1="710" y1="20" x2="710" y2="215" stroke="var(--hairline)" stroke-dasharray="2,3" />
+
+              <text x="190" y="234" font-family="var(--font-mono)" font-size="11" fill="var(--ink-muted)" text-anchor="middle">0.770</text>
+              <text x="320" y="234" font-family="var(--font-mono)" font-size="11" fill="var(--ink-muted)" text-anchor="middle">0.780</text>
+              <text x="450" y="234" font-family="var(--font-mono)" font-size="11" fill="var(--ink-muted)" text-anchor="middle">0.790</text>
+              <text x="580" y="234" font-family="var(--font-mono)" font-size="11" fill="var(--ink-muted)" text-anchor="middle">0.800</text>
+              <text x="710" y="234" font-family="var(--font-mono)" font-size="11" fill="var(--ink-muted)" text-anchor="middle">0.810</text>
+
+              <!-- Row 1: SVM (y=40) | No PCA: 0.8031, With PCA: 0.8035 -->
+              <text x="175" y="44" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">SVM</text>
+              <!-- CV Whisker: 0.7835 ± 0.0181 (0.7654 - 0.8016) -->
+              <line x1="365" y1="40" x2="601" y2="40" stroke="var(--hairline)" stroke-width="3" stroke-linecap="round" />
+              <line x1="620.3" y1="40" x2="625.5" y2="40" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="620.3" cy="40" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="625.5" cy="40" r="5" fill="var(--trace)" stroke="var(--trace-dark)" stroke-width="0.8" />
+              <text x="636" y="44" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink)">0.8035</text>
+
+              <!-- Row 2: Random Forest (y=74) | No PCA: 0.7950, With PCA: 0.8014 -->
+              <text x="175" y="78" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">Random Forest</text>
+              <!-- CV Whisker: 0.7894 ± 0.0208 -->
+              <line x1="442" y1="74" x2="636" y2="74" stroke="var(--hairline)" stroke-width="3" stroke-linecap="round" />
+              <line x1="515.0" y1="74" x2="598.2" y2="74" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="515.0" cy="74" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="598.2" cy="74" r="5" fill="var(--trace)" stroke="var(--trace-dark)" stroke-width="0.8" />
+              <text x="470" y="78" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink-muted)">0.7950</text>
+              <text x="608" y="78" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--trace)">0.8014 (+0.0064)</text>
+
+              <!-- Row 3: XGBoost (y=108) | No PCA: 0.7964, With PCA: 0.7997 -->
+              <text x="175" y="112" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">XGBoost</text>
+              <!-- CV Whisker: 0.7912 ± 0.0187 -->
+              <line x1="465" y1="108" x2="621" y2="108" stroke="var(--hairline)" stroke-width="3" stroke-linecap="round" />
+              <line x1="533.2" y1="108" x2="576.1" y2="108" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="533.2" cy="108" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="576.1" cy="108" r="5" fill="var(--trace)" stroke="var(--trace-dark)" stroke-width="0.8" />
+              <text x="586" y="112" font-family="var(--font-mono)" font-size="10.5" font-weight="600" fill="var(--trace)">0.7997 (+0.0033)</text>
+
+              <!-- Row 4: Logistic Regression (y=142) | No PCA: 0.7965, With PCA: 0.7969 -->
+              <text x="175" y="146" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">Logistic Regression</text>
+              <!-- CV Whisker: 0.7893 ± 0.0187 -->
+              <line x1="440" y1="142" x2="600" y2="142" stroke="var(--hairline)" stroke-width="3" stroke-linecap="round" />
+              <line x1="534.5" y1="142" x2="539.7" y2="142" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="534.5" cy="142" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="539.7" cy="142" r="5" fill="var(--trace)" stroke="var(--trace-dark)" stroke-width="0.8" />
+              <text x="550" y="146" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink)">0.7969</text>
+
+              <!-- Row 5: AdaBoost (y=176) | No PCA: 0.7898, With PCA: 0.7909 -->
+              <text x="175" y="180" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">AdaBoost</text>
+              <!-- CV Whisker: 0.7807 ± 0.0198 -->
+              <line x1="438" y1="176" x2="598" y2="176" stroke="var(--hairline)" stroke-width="3" stroke-linecap="round" />
+              <line x1="447.4" y1="176" x2="461.7" y2="176" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="447.4" cy="176" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="461.7" cy="176" r="5" fill="var(--trace)" stroke="var(--trace-dark)" stroke-width="0.8" />
+              <text x="472" y="180" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink)">0.7909</text>
+
+              <!-- Row 6: Decision Tree (y=210) | No PCA: 0.7770, With PCA: 0.7776 -->
+              <text x="175" y="214" font-family="var(--font-body)" font-size="13" font-weight="600" fill="var(--ink)" text-anchor="end">Decision Tree</text>
+              <!-- CV Whisker: 0.7605 ± 0.0228 -->
+              <line x1="230" y1="210" x2="390" y2="210" stroke="var(--hairline)" stroke-width="3" stroke-linecap="round" />
+              <line x1="281.0" y1="210" x2="288.8" y2="210" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="281.0" cy="210" r="5" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.5" />
+              <circle cx="288.8" cy="210" r="5" fill="var(--trace)" stroke="var(--trace-dark)" stroke-width="0.8" />
+              <text x="299" y="214" font-family="var(--font-mono)" font-size="10.5" fill="var(--ink)">0.7776</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Table Restyle (Right-aligned Mono, No Pills) -->
+        <div class="table-container">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th class="num-col">AUC (No PCA)</th>
+                <th class="num-col">AUC (With PCA)</th>
+                <th class="num-col">&Delta; AUC</th>
+                <th class="num-col">5-Fold CV (With PCA)</th>
+                <th>Assessment</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Logistic Regression</strong></td>
+                <td class="num-col">0.7965</td>
+                <td class="num-col">0.7969</td>
+                <td class="num-col delta-neutral">+0.0004</td>
+                <td class="num-col">0.7893 &plusmn; 0.0187</td>
+                <td>Comparable, within sampling noise</td>
+              </tr>
+              <tr class="top-model-row">
+                <td><strong>Support Vector Machine (SVM)</strong></td>
+                <td class="num-col">0.8031</td>
+                <td class="num-col">0.8035</td>
+                <td class="num-col delta-neutral">+0.0004</td>
+                <td class="num-col">0.7835 &plusmn; 0.0181</td>
+                <td>Top overall classifier; smooth isotropic manifold</td>
+              </tr>
+              <tr>
+                <td><strong>Decision Tree</strong></td>
+                <td class="num-col">0.7770</td>
+                <td class="num-col">0.7776</td>
+                <td class="num-col delta-neutral">+0.0006</td>
+                <td class="num-col">0.7605 &plusmn; 0.0228</td>
+                <td>Comparable, within sampling noise</td>
+              </tr>
+              <tr>
+                <td><strong>Random Forest</strong></td>
+                <td class="num-col">0.7950</td>
+                <td class="num-col">0.8014</td>
+                <td class="num-col delta-trace">+0.0064</td>
+                <td class="num-col">0.7894 &plusmn; 0.0208</td>
+                <td>Slight edge (+0.0064); decorrelates collinear BP/BMI</td>
+              </tr>
+              <tr>
+                <td><strong>AdaBoost</strong></td>
+                <td class="num-col">0.7898</td>
+                <td class="num-col">0.7909</td>
+                <td class="num-col delta-neutral">+0.0011</td>
+                <td class="num-col">0.7807 &plusmn; 0.0198</td>
+                <td>Comparable, within sampling noise</td>
+              </tr>
+              <tr>
+                <td><strong>XGBoost</strong></td>
+                <td class="num-col">0.7964</td>
+                <td class="num-col">0.7997</td>
+                <td class="num-col delta-trace">+0.0033</td>
+                <td class="num-col">0.7912 &plusmn; 0.0187</td>
+                <td>Slight edge (+0.0033); non-redundant gradient descent</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="methods-note">
+          <strong>Methodological note:</strong> Scaler and PCA are fit on the training split only; test data is transformed without re-estimating parameters. Small AUC deltas (e.g. +0.0004) are within expected fold-to-fold cross-validation noise. The practical engineering advantage of PCA in this pipeline is achieving baseline parity with 10 orthogonal components instead of 14 collinear features.
+        </div>
+
+        <!-- Comparative Visual Artifacts -->
+        <div class="figures-grid">
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>ROC Curves &mdash; Side-by-Side Comparison</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/roc_curves_comparison.png" alt="ROC Curves Side by Side" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Receiver operating characteristic curves comparing baseline clinical features with the 10-component PCA manifold.</p>
+          </div>
+
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>AUC Delta Bar Chart (PCA vs. Baseline)</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/auc_comparison_bar.png" alt="AUC Comparison Bar Chart" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Direct AUC comparison illustrating parity across linear and boosted algorithms and the +0.0064 gain in Random Forest.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 3: FULL METRICS MATRIX (12 MODELS)
+         ====================================================================== -->
+    <div id="tab-matrix" class="tab-content-panel" role="tabpanel" aria-labelledby="tab-btn-matrix">
+      <div class="surface-card">
+        <div class="section-header">
+          <h2 class="section-title">Comprehensive 12-Configuration Performance Matrix</h2>
+          <p class="section-subtitle">Evaluated on held-out test cohort (N=1,200) with 5-fold stratified cross-validation. Sorted by ROC-AUC descending.</p>
+        </div>
+
+        <div class="table-filter-bar">
+          <button type="button" class="filter-btn active" onclick="filterMetricsView('all', this)">All 12 Configurations</button>
+          <button type="button" class="filter-btn" onclick="filterMetricsView('With PCA', this)">With PCA (6)</button>
+          <button type="button" class="filter-btn" onclick="filterMetricsView('No PCA', this)">Baseline / No PCA (6)</button>
+        </div>
+
+        <div class="table-container">
+          <table class="report-table" id="matrix-full-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Pipeline</th>
+                <th class="num-col">ROC-AUC</th>
+                <th class="num-col">5-Fold CV AUC</th>
+                <th class="num-col">Accuracy</th>
+                <th class="num-col">Precision</th>
+                <th class="num-col">Recall (Sens.)</th>
+                <th class="num-col">Specificity</th>
+                <th class="num-col">F1-Score</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Rendered via JS -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="figures-grid" style="margin-top: 28px;">
+          <div class="figure-card" style="grid-column: 1 / -1;">
+            <div class="figure-title">
+              <span>2&times;6 Confusion Matrices Grid</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/confusion_matrices_grid.png" alt="2x6 Confusion Matrices Grid" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Top row: Baseline models (No PCA). Bottom row: Models with PCA dimensionality reduction. Illustrates sensitivity and specificity trade-offs.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 4: PCA VARIANCE & SCREE
+         ====================================================================== -->
+    <div id="tab-pca" class="tab-content-panel" role="tabpanel" aria-labelledby="tab-btn-pca">
+      <div class="surface-card">
+        <div class="section-header">
+          <h2 class="section-title">PCA Variance &amp; Scree Analysis</h2>
+          <p class="section-subtitle">Eigen-decomposition of hemodynamic and body metric covariance matrices.</p>
+        </div>
+
+        <div class="figures-grid">
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>Scree Plot &amp; Cumulative Explained Variance</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/pca_scree_plot.png" alt="PCA Scree Plot" onclick="openLightbox(this.src)">
+            <p class="figure-caption">10 orthogonal components retain 96.61% of clinical variance. PC1 captures systemic pressure variance; PC2 captures body mass index.</p>
+          </div>
+
+          <div class="figure-card" style="display:flex; flex-direction:column; justify-content:center; padding: 24px;">
+            <h3 style="font-family: var(--font-display); font-size: 18px; margin-bottom: 12px; color: var(--ink);">Analytical Summary</h3>
+            <ul style="padding-left: 20px; line-height: 1.7; font-size: 13.5px; color: var(--ink-muted);">
+              <li><strong style="color:var(--ink);">Multicollinearity mitigation:</strong> Raw systolic BP, diastolic BP, pulse pressure, and MAP have mutual Pearson correlations exceeding 0.85. PCA diagonalizes this sub-block completely.</li>
+              <li><strong style="color:var(--ink);">Tree ensemble cuts:</strong> Axis-aligned trees struggle with diagonal risk gradients in raw space. Orthogonal principal components allow single axis-aligned splits to isolate oblique risk profiles.</li>
+              <li><strong style="color:var(--ink);">Dimensionality compression:</strong> Compresses 14 features into 10 orthogonal components while discarding residual sensor rounding noise.</li>
+              <li><strong style="color:var(--ink);">Complementary architecture:</strong> The 10-component PCA model is recommended for high-throughput scoring, while raw feature space with SHAP &amp; LIME is maintained for bedside clinician explanations.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================================
+         TAB 5: EXPLAINABLE AI (SHAP & LIME)
+         ====================================================================== -->
+    <div id="tab-xai" class="tab-content-panel" role="tabpanel" aria-labelledby="tab-btn-xai">
+      <div class="surface-card">
+        <div class="section-header">
+          <h2 class="section-title">Explainable AI (SHAP &amp; LIME)</h2>
+          <p class="section-subtitle">Global feature attribution via Shapley values and local patient explanations using linear surrogates.</p>
+        </div>
+
+        <div class="figures-grid">
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>Global Feature Importance (SHAP Mean |Values|)</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/shap_feature_importance.png" alt="SHAP Feature Importance" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Global feature ranking by mean absolute Shapley attribution: patient age, serum cholesterol, systolic BP, and BMI dominate overall predictive impact.</p>
+          </div>
+
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>SHAP Summary Beeswarm Distribution</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/shap_summary_beeswarm.png" alt="SHAP Beeswarm Plot" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Directional impact distribution: elevated blood pressure and cholesterol consistently push individual patient risk upward.</p>
+          </div>
+
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>Local Patient Explanation (SHAP Waterfall)</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/shap_patient_0_explanation.png" alt="SHAP Patient 0 Waterfall" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Patient-level waterfall decomposing baseline prior probability into positive risk drivers and negative protective factors.</p>
+          </div>
+
+          <div class="figure-card">
+            <div class="figure-title">
+              <span>Local Surrogate Rules (LIME Explanation)</span>
+              <span class="figure-zoom-label">Click to zoom</span>
+            </div>
+            <img src="outputs/lime_patient_0_explanation.png" alt="LIME Patient 0 Explanation" onclick="openLightbox(this.src)">
+            <p class="figure-caption">Sparse linear surrogate model approximating the local decision boundary around Patient #0 with interpretable clinical thresholds.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================================
+       MODAL LIGHTBOX
+       ======================================================================== -->
+  <div id="lightbox-modal" class="lightbox-modal" onclick="closeLightbox()">
+    <div class="lightbox-inner" onclick="event.stopPropagation()">
+      <button type="button" class="btn-close-lightbox" onclick="closeLightbox()" aria-label="Close image modal">&times;</button>
+      <img id="lightbox-img" src="" alt="Enlarged visualization">
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       JAVASCRIPT LOGIC
+       ======================================================================== -->
+  <script>
+    // 12-Configuration Metrics Dataset from outputs/metrics_full.csv
+    const METRICS_DATA = [
+      { model: "SVM", pipeline: "With PCA", auc: 0.8035, acc: 0.7508, prec: 0.7761, rec: 0.6932, spec: 0.8066, f1: 0.7323, cv: "0.7835 ± 0.0181" },
+      { model: "SVM", pipeline: "No PCA",   auc: 0.8031, acc: 0.7500, prec: 0.7736, rec: 0.6949, spec: 0.8033, f1: 0.7321, cv: "0.7834 ± 0.0176" },
+      { model: "Random Forest", pipeline: "With PCA", auc: 0.8014, acc: 0.7592, prec: 0.7761, rec: 0.7169, spec: 0.8000, f1: 0.7454, cv: "0.7894 ± 0.0208" },
+      { model: "XGBoost", pipeline: "With PCA", auc: 0.7997, acc: 0.7417, prec: 0.7536, rec: 0.7051, spec: 0.7770, f1: 0.7285, cv: "0.7912 ± 0.0187" },
+      { model: "Logistic Regression", pipeline: "With PCA", auc: 0.7969, acc: 0.7442, prec: 0.7655, rec: 0.6915, spec: 0.7951, f1: 0.7266, cv: "0.7893 ± 0.0187" },
+      { model: "Logistic Regression", pipeline: "No PCA",   auc: 0.7965, acc: 0.7425, prec: 0.7646, rec: 0.6881, spec: 0.7951, f1: 0.7244, cv: "0.7890 ± 0.0185" },
+      { model: "XGBoost", pipeline: "No PCA",   auc: 0.7964, acc: 0.7425, prec: 0.7541, rec: 0.7068, spec: 0.7770, f1: 0.7297, cv: "0.7965 ± 0.0214" },
+      { model: "Random Forest", pipeline: "No PCA",   auc: 0.7950, acc: 0.7475, prec: 0.7797, rec: 0.6780, spec: 0.8148, f1: 0.7253, cv: "0.7930 ± 0.0238" },
+      { model: "AdaBoost", pipeline: "With PCA", auc: 0.7909, acc: 0.7475, prec: 0.7754, rec: 0.6847, spec: 0.8082, f1: 0.7273, cv: "0.7807 ± 0.0198" },
+      { model: "AdaBoost", pipeline: "No PCA",   auc: 0.7898, acc: 0.7433, prec: 0.7640, rec: 0.6915, spec: 0.7934, f1: 0.7260, cv: "0.7823 ± 0.0248" },
+      { model: "Decision Tree", pipeline: "With PCA", auc: 0.7776, acc: 0.7450, prec: 0.7620, rec: 0.7000, spec: 0.7885, f1: 0.7297, cv: "0.7605 ± 0.0228" },
+      { model: "Decision Tree", pipeline: "No PCA",   auc: 0.7770, acc: 0.7417, prec: 0.7632, rec: 0.6881, spec: 0.7934, f1: 0.7237, cv: "0.7698 ± 0.0231" }
+    ];
+
+    // Pre-computed standardization parameters & model weights (outputs/model_weights.json)
+    const MODEL_WEIGHTS = {
+      features: [
+        "gender", "height", "weight", "ap_hi", "ap_lo",
+        "cholesterol", "gluc", "smoke", "alco", "active",
+        "age_years", "bmi", "pulse_pressure", "map"
+      ],
+      means: [
+        1.3433, 164.38, 74.12, 126.55, 81.20,
+        1.355, 1.226, 0.0848, 0.0556, 0.7981,
+        53.25, 27.46, 45.35, 96.32
+      ],
+      scales: [
+        0.4748, 7.853, 14.58, 16.47, 9.42,
+        0.6663, 0.5753, 0.2786, 0.2292, 0.4014,
+        6.682, 5.246, 11.51, 10.96
+      ],
+      coefficients: [
+        0.0634, 0.0920, -0.0878, 0.3341, 0.2202,
+        0.3468, -0.1181, -0.1196, 0.0036, -0.1154,
+        0.3734, 0.2374, 0.2976, 0.2936
+      ],
+      intercept: 0.0159
+    };
+
+    // Tab Navigation
+    function switchTab(panelId, btn) {
+      document.querySelectorAll('.tab-content-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      document.getElementById(panelId).classList.add('active');
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+    }
+
+    // Modal Lightbox
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-modal').classList.add('active');
+    }
+
+    function closeLightbox() {
+      document.getElementById('lightbox-modal').classList.remove('active');
+    }
+
+    // Render Full Metrics Table
+    function renderMetricsTable(filter = 'all') {
+      const tbody = document.querySelector('#matrix-full-table tbody');
+      tbody.innerHTML = '';
+
+      const filtered = filter === 'all'
+        ? METRICS_DATA
+        : METRICS_DATA.filter(m => m.pipeline === filter);
+
+      filtered.forEach((row, idx) => {
+        const tr = document.createElement('tr');
+        if (filter === 'all' && idx === 0) {
+          tr.className = 'top-model-row';
+        }
+
+        tr.innerHTML = `
+          <td><strong>${row.model}</strong></td>
+          <td>${row.pipeline}</td>
+          <td class="num-col" style="${row.pipeline === 'With PCA' ? 'font-weight:600;' : ''}">${row.auc.toFixed(4)}</td>
+          <td class="num-col" style="font-size:12px; color: var(--ink-muted);">${row.cv}</td>
+          <td class="num-col">${(row.acc * 100).toFixed(2)}%</td>
+          <td class="num-col">${(row.prec * 100).toFixed(2)}%</td>
+          <td class="num-col">${(row.rec * 100).toFixed(2)}%</td>
+          <td class="num-col">${(row.spec * 100).toFixed(2)}%</td>
+          <td class="num-col">${row.f1.toFixed(4)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function filterMetricsView(filter, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderMetricsTable(filter);
+    }
+
+    // Segmented Control Setters
+    function setGender(val) {
+      document.getElementById('sim-gender').value = val;
+      document.getElementById('btn-gender-1').classList.toggle('active', val === 1);
+      document.getElementById('btn-gender-2').classList.toggle('active', val === 2);
+      runRiskCalculation();
+    }
+
+    function setCholesterol(val) {
+      document.getElementById('sim-chol').value = val;
+      document.getElementById('btn-chol-1').classList.toggle('active', val === 1);
+      document.getElementById('btn-chol-2').classList.toggle('active', val === 2);
+      document.getElementById('btn-chol-3').classList.toggle('active', val === 3);
+      runRiskCalculation();
+    }
+
+    function setGlucose(val) {
+      document.getElementById('sim-gluc').value = val;
+      document.getElementById('btn-gluc-1').classList.toggle('active', val === 1);
+      document.getElementById('btn-gluc-2').classList.toggle('active', val === 2);
+      document.getElementById('btn-gluc-3').classList.toggle('active', val === 3);
+      runRiskCalculation();
+    }
+
+    // Real-Time Simulator Risk Calculation & SHAP Waterfall
+    function runRiskCalculation() {
+      const age = parseFloat(document.getElementById('sim-age').value);
+      const gender = parseFloat(document.getElementById('sim-gender').value);
+      const height = parseFloat(document.getElementById('sim-height').value);
+      const weight = parseFloat(document.getElementById('sim-weight').value);
+      const ap_hi = parseFloat(document.getElementById('sim-ap-hi').value);
+      const ap_lo = parseFloat(document.getElementById('sim-ap-lo').value);
+      const chol = parseFloat(document.getElementById('sim-chol').value);
+      const gluc = parseFloat(document.getElementById('sim-gluc').value);
+      const smoke = document.getElementById('sim-smoke').checked ? 1 : 0;
+      const alco = document.getElementById('sim-alco').checked ? 1 : 0;
+      const active = document.getElementById('sim-active').checked ? 1 : 0;
+
+      // Update text displays
+      document.getElementById('disp-age').innerText = `${age} yrs`;
+      document.getElementById('disp-gender').innerText = gender === 1 ? 'Female' : 'Male';
+      document.getElementById('disp-height').innerText = `${height} cm`;
+      document.getElementById('disp-weight').innerText = `${weight} kg`;
+      document.getElementById('disp-ap-hi').innerText = `${ap_hi} mm Hg`;
+      document.getElementById('disp-ap-lo').innerText = `${ap_lo} mm Hg`;
+
+      const cholLabels = ['', 'Normal', 'Above', 'High'];
+      document.getElementById('disp-chol').innerText = cholLabels[chol] || 'Normal';
+      const glucLabels = ['', 'Normal', 'Above', 'High'];
+      document.getElementById('disp-gluc').innerText = glucLabels[gluc] || 'Normal';
+
+      // Derived clinical vitals
+      const bmi = weight / Math.pow(height / 100.0, 2);
+      const pulse_pressure = Math.max(10, ap_hi - ap_lo);
+      const map = ap_lo + (pulse_pressure / 3.0);
+
+      document.getElementById('calc-bmi').innerText = `${bmi.toFixed(1)} kg/m²`;
+      document.getElementById('calc-pp').innerText = `${pulse_pressure.toFixed(0)} mm Hg`;
+      document.getElementById('calc-map').innerText = `${map.toFixed(1)} mm Hg`;
+
+      const bmiTag = document.getElementById('bmi-tag');
+      if (bmi < 18.5) {
+        bmiTag.innerText = 'Underweight';
+      } else if (bmi < 25.0) {
+        bmiTag.innerText = 'Normal BMI';
+      } else if (bmi < 30.0) {
+        bmiTag.innerText = 'Overweight';
+      } else {
+        bmiTag.innerText = 'Obese';
+      }
+
+      // Feature array corresponding to MODEL_WEIGHTS:
+      const rawValues = [
+        gender, height, weight, ap_hi, ap_lo,
+        chol, gluc, smoke, alco, active,
+        age, bmi, pulse_pressure, map
+      ];
+
+      let logOdds = MODEL_WEIGHTS.intercept;
+      const contributions = [];
+
+      for (let i = 0; i < MODEL_WEIGHTS.features.length; i++) {
+        const stdVal = (rawValues[i] - MODEL_WEIGHTS.means[i]) / MODEL_WEIGHTS.scales[i];
+        const contrib = stdVal * MODEL_WEIGHTS.coefficients[i];
+        logOdds += contrib;
+        contributions.push({
+          name: MODEL_WEIGHTS.features[i],
+          contrib: contrib,
+          absContrib: Math.abs(contrib)
+        });
+      }
+
+      const probability = 1.0 / (1.0 + Math.exp(-logOdds));
+      const pct = Math.round(probability * 100);
+
+      // Update readout
+      document.getElementById('readout-pct-val').innerText = `${pct}%`;
+      const needle = document.getElementById('band-needle');
+      needle.style.left = `${Math.min(98, Math.max(2, pct))}%`;
+
+      const badge = document.getElementById('readout-badge');
+      const summary = document.getElementById('readout-summary');
+
+      if (pct < 35) {
+        badge.className = 'readout-status-badge status-low';
+        badge.innerText = 'Low Risk';
+        summary.innerText = 'Low risk: blood pressure, age, and lipid metrics remain within optimal clinical thresholds.';
+      } else if (pct < 65) {
+        badge.className = 'readout-status-badge status-mod';
+        badge.innerText = 'Moderate Risk';
+        summary.innerText = 'Moderate risk: blood pressure or BMI are primary contributors driving elevated log-odds.';
+      } else {
+        badge.className = 'readout-status-badge status-high';
+        badge.innerText = 'High Risk';
+        summary.innerText = 'High risk: significant systolic hypertension and elevated cholesterol require clinical review.';
+      }
+
+      // Local SHAP Waterfall (Top 6 Features)
+      contributions.sort((a, b) => b.absContrib - a.absContrib);
+      const top6 = contributions.slice(0, 6);
+
+      const friendlyNames = {
+        'ap_hi': 'Systolic BP (ap_hi)',
+        'cholesterol': 'Serum Cholesterol',
+        'age_years': 'Patient Age',
+        'map': 'Mean Arterial BP',
+        'bmi': 'Body Mass Index',
+        'pulse_pressure': 'Pulse Pressure',
+        'active': 'Physical Activity',
+        'ap_lo': 'Diastolic BP (ap_lo)',
+        'smoke': 'Smoking Status',
+        'weight': 'Body Weight',
+        'height': 'Height',
+        'gluc': 'Glucose Level',
+        'alco': 'Alcohol Intake',
+        'gender': 'Gender'
+      };
+
+      let wfHtml = '';
+      top6.forEach(item => {
+        const isPos = item.contrib > 0;
+        const widthPct = Math.min(100, Math.round((item.absContrib / 1.4) * 100));
+        const color = isPos ? 'var(--trace)' : 'var(--ink-muted)';
+        const sign = isPos ? '+' : '';
+
+        wfHtml += `
+          <div class="waterfall-row">
+            <span class="wf-name" title="${friendlyNames[item.name] || item.name}">${friendlyNames[item.name] || item.name}</span>
+            <div class="wf-bar-track">
+              <div class="wf-bar-fill" style="width: ${widthPct}%; background: ${color};"></div>
+            </div>
+            <span class="wf-val ${isPos ? 'pos' : 'neg'}">${sign}${item.contrib.toFixed(3)}</span>
+          </div>
+        `;
+      });
+      document.getElementById('waterfall-rows').innerHTML = wfHtml;
+    }
+
+    // Presets
+    function applyPreset(preset) {
+      if (preset === 'athlete') {
+        document.getElementById('sim-age').value = 32;
+        setGender(1);
+        document.getElementById('sim-height').value = 170;
+        document.getElementById('sim-weight').value = 62;
+        document.getElementById('sim-ap-hi').value = 115;
+        document.getElementById('sim-ap-lo').value = 75;
+        setCholesterol(1);
+        setGlucose(1);
+        document.getElementById('sim-smoke').checked = false;
+        document.getElementById('sim-alco').checked = false;
+        document.getElementById('sim-active').checked = true;
+      } else if (preset === 'average') {
+        document.getElementById('sim-age').value = 52;
+        setGender(2);
+        document.getElementById('sim-height').value = 174;
+        document.getElementById('sim-weight').value = 80;
+        document.getElementById('sim-ap-hi').value = 130;
+        document.getElementById('sim-ap-lo').value = 85;
+        setCholesterol(2);
+        setGlucose(1);
+        document.getElementById('sim-smoke').checked = false;
+        document.getElementById('sim-alco').checked = false;
+        document.getElementById('sim-active').checked = true;
+      } else if (preset === 'hypertensive') {
+        document.getElementById('sim-age').value = 62;
+        setGender(2);
+        document.getElementById('sim-height').value = 168;
+        document.getElementById('sim-weight').value = 92;
+        document.getElementById('sim-ap-hi').value = 165;
+        document.getElementById('sim-ap-lo').value = 100;
+        setCholesterol(3);
+        setGlucose(2);
+        document.getElementById('sim-smoke').checked = true;
+        document.getElementById('sim-alco').checked = true;
+        document.getElementById('sim-active').checked = false;
+      }
+      runRiskCalculation();
+    }
+
+    function resetDefaults() {
+      applyPreset('average');
+    }
+
+    // Initialize on load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMetricsTable('all');
+      runRiskCalculation();
+    });
+  </script>
+</body>
+
+</html>

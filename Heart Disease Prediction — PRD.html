@@ -1,0 +1,304 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}</style><style>:root{color-scheme:light dark;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}}:root[data-theme="dark"]{color-scheme:dark;--md-bg:#0d0d0d;--md-text:rgba(255,255,255,.85);--md-muted:rgba(255,255,255,.6);--md-fill:rgba(255,255,255,.06);--md-fill-strong:rgba(255,255,255,.09);--md-rule:rgba(255,255,255,.14);--md-rule-strong:rgba(255,255,255,.22);--md-link:hsl(210 100% 72%)}:root[data-theme="light"]{color-scheme:light}@media print{:root,:root[data-theme="dark"]{color-scheme:light;--md-bg:#fff;--md-text:rgba(0,0,0,.8);--md-muted:rgba(0,0,0,.6);--md-fill:rgba(0,0,0,.04);--md-fill-strong:rgba(0,0,0,.06);--md-rule:rgba(0,0,0,.1);--md-rule-strong:rgba(0,0,0,.16);--md-link:hsl(210 100% 45%)}}body{background:var(--md-bg);color:var(--md-text);max-width:720px;margin:0 auto;padding:32px;display:flex;flex-direction:column;gap:10px;font:14px/1.55 -apple-system,BlinkMacSystemFont,'SF Pro','Segoe UI',sans-serif;overflow-wrap:break-word}body>:first-child{margin-top:0}h1,h2,h3,h4,h5,h6{margin:6px 0 0;line-height:1.25;font-weight:600;text-wrap:balance}h1{font-size:1.35em}h2{font-size:1.15em;color:var(--md-muted)}h3,h4,h5,h6{font-size:1em}p,ul,ol,blockquote,table,pre,hr{margin:0}strong{font-weight:600}a{color:var(--md-link);text-decoration:none}a:hover{text-decoration:underline}ul,ol{display:flex;flex-direction:column;gap:6px;padding-left:22px}ul{list-style:disc}ol{list-style:decimal}:is(li,td,th)>*+:is(p,ul,ol,blockquote){margin-top:6px}blockquote{display:flex;flex-direction:column;gap:10px;border-left:2px solid var(--md-rule);padding-left:10px;color:var(--md-muted)}:not(pre)>code{background:var(--md-fill);padding:1px 3px;border-radius:4px;font:.92em 'SF Mono',ui-monospace,Menlo,Consolas,monospace}a>code{background:none;color:inherit}pre{background:var(--md-fill);padding:10px 12px;border-radius:6px;overflow-x:auto;font:12px/1.5 'SF Mono',ui-monospace,Menlo,Consolas,monospace;margin-block:4px}pre code{background:none;padding:0;font:inherit}table{width:100%;border-collapse:separate;border-spacing:2px;font:inherit}th,td{padding:6px 8px;border-radius:3px;text-align:left;vertical-align:top}th{background:var(--md-fill-strong);font-weight:600}td{background:var(--md-fill)}:is(th,td) :not(pre)>code{background:transparent}hr{border:0;border-top:1px solid var(--md-rule-strong);margin-block:10px}img{max-width:100%;height:auto;border-radius:4px}</style>
+</head><body>
+<h1>Product Requirements Document (PRD)</h1>
+<h2>Heart Disease Prediction using Machine Learning</h2>
+<p><strong>Document Version:</strong> 1.0
+<strong>Status:</strong> Draft — Future Work Expansion
+<strong>Date:</strong> September 26, 2026</p>
+<hr>
+<h2>1. Overview</h2>
+<p>This project aims to predict the presence/likelihood of heart disease in patients using multiple machine learning algorithms trained on clinical and diagnostic data. The system is being extended from an initial baseline model to a broader suite of supervised classifiers, ensemble methods, dimensionality reduction, and explainability tooling, so that predictions are not only accurate but also interpretable for clinical stakeholders.</p>
+<h2>2. Problem Statement</h2>
+<p>Heart disease remains one of the leading causes of death globally. Early, accurate, and interpretable prediction from routine clinical parameters (age, cholesterol, blood pressure, ECG results, etc.) can support early intervention. The current version of the project needs to be expanded to compare multiple algorithm families, add explainability, and evaluate the effect of dimensionality reduction on model performance.</p>
+<h2>3. Goals &amp; Objectives</h2>
+<ul>
+<li>Build and compare multiple classification models for heart disease prediction.</li>
+<li>Improve model robustness using ensemble techniques.</li>
+<li>Add model interpretability so predictions can be trusted and explained to non-technical stakeholders (e.g., clinicians).</li>
+<li>Evaluate whether dimensionality reduction (PCA) helps or hurts predictive performance and interpretability.</li>
+<li>Standardize evaluation using ROC-AUC as the primary comparison metric across all models and pipelines.</li>
+</ul>
+<h2>4. Scope</h2>
+<h3>In Scope</h3>
+<ul>
+<li>Data preprocessing (cleaning, encoding, scaling)</li>
+<li>Model training for the algorithms listed in Section 5</li>
+<li>Model evaluation and comparison (ROC-AUC, accuracy, precision/recall, F1)</li>
+<li>Explainability layer using SHAP and LIME</li>
+<li>PCA-based dimensionality reduction pipeline, benchmarked against the non-PCA pipeline</li>
+<li>Visualization of results (ROC-AUC curves, comparison charts)</li>
+</ul>
+<h3>Out of Scope</h3>
+<ul>
+<li>Deployment to a production clinical system</li>
+<li>Real-time patient data ingestion</li>
+<li>Regulatory/clinical certification (e.g., FDA/CE approval)</li>
+</ul>
+<h2>5. Functional Requirements — Future Work Items</h2>
+<p>The following items, identified as future work, define the core functional scope of this phase of the project.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>Category</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Logistic Regression</strong></td>
+<td>Supervised (Classification)</td>
+<td>Baseline linear classifier; used as the interpretable benchmark model.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>SVM (Support Vector Machine)</strong></td>
+<td>Supervised (Classification)</td>
+<td>Margin-based classifier to handle non-linear decision boundaries via kernels.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Decision Tree</strong></td>
+<td>Supervised (Classification)</td>
+<td>Rule-based model providing an interpretable tree structure for clinical reasoning.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Random Forest</strong></td>
+<td>Supervised (Ensemble — Bagging)</td>
+<td>Ensemble of decision trees to reduce overfitting and improve generalization.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>AdaBoost / XGBoost</strong></td>
+<td>Supervised (Ensemble — Boosting)</td>
+<td>Boosting algorithms to improve predictive accuracy by sequentially correcting errors.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Explainable AI (XAI)</strong></td>
+<td>Model Interpretability</td>
+<td>Layer added on top of all models to explain individual and global predictions.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>SHAP</strong></td>
+<td>Explainability Technique</td>
+<td>Shapley-value based feature attribution for global and local interpretability.</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>LIME</strong></td>
+<td>Explainability Technique</td>
+<td>Local surrogate-model based explanation for individual predictions.</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>PCA (Principal Component Analysis)</strong></td>
+<td>Dimensionality Reduction</td>
+<td>Used to reduce feature space and evaluate its effect on model performance and interpretability.</td>
+</tr>
+</tbody>
+</table>
+<h3>5.1 Requirement Details</h3>
+<p><strong>FR-1: Multi-Model Training Pipeline</strong>
+The system shall train Logistic Regression, SVM, Decision Tree, Random Forest, and AdaBoost/XGBoost on the heart disease dataset using a consistent train/test split and preprocessing pipeline, so results are directly comparable.</p>
+<p><strong>FR-2: Explainability Module</strong>
+The system shall generate SHAP summary plots (global feature importance) and LIME explanations (local, per-prediction) for at least the best-performing model(s), enabling clinicians to understand which features drove a given prediction.</p>
+<p><strong>FR-3: Dimensionality Reduction Pipeline</strong>
+The system shall support an optional PCA transformation step in the pipeline, allowing every model above to be trained and evaluated both <strong>with PCA</strong> and <strong>without PCA</strong> on the same data split.</p>
+<p><strong>FR-4: Standardized Evaluation</strong>
+The system shall evaluate every model configuration using ROC-AUC as the primary metric, supplemented by accuracy, precision, recall, and F1-score, and shall plot ROC curves for visual comparison.</p>
+<h2>6. Non-Functional Requirements</h2>
+<ul>
+<li><strong>Reproducibility:</strong> All experiments must use a fixed random seed and documented train/test split.</li>
+<li><strong>Interpretability:</strong> At least one interpretable model (Logistic Regression or Decision Tree) must always be reported alongside black-box models, for clinical trust.</li>
+<li><strong>Performance:</strong> Training pipeline should complete within reasonable time on standard hardware (no GPU dependency required, given tabular clinical data).</li>
+<li><strong>Maintainability:</strong> Code should be modular so new models/preprocessing steps can be added without rewriting the evaluation framework.</li>
+</ul>
+<h2>7. Evaluation Metrics</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ROC-AUC</td>
+<td>Primary metric — measures ability to discriminate between disease/no-disease across all thresholds</td>
+</tr>
+<tr>
+<td>Accuracy</td>
+<td>Overall correctness</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>Correctness of positive (disease) predictions</td>
+</tr>
+<tr>
+<td>Recall (Sensitivity)</td>
+<td>Ability to catch true disease cases — critical in medical context</td>
+</tr>
+<tr>
+<td>F1-Score</td>
+<td>Balance between precision and recall</td>
+</tr>
+<tr>
+<td>Confusion Matrix</td>
+<td>Breakdown of TP/FP/TN/FN per model</td>
+</tr>
+</tbody>
+</table>
+<h2>8. Success Criteria</h2>
+<ul>
+<li>All 5 core models (Logistic Regression, SVM, Decision Tree, Random Forest, AdaBoost/XGBoost) trained and evaluated successfully.</li>
+<li>SHAP and LIME explanations generated and reviewed for at least the top model.</li>
+<li>A clear, documented comparison of PCA vs. non-PCA performance, backed by ROC-AUC curves.</li>
+<li>Final recommendation on which pipeline (PCA or non-PCA) and which model should be taken forward.</li>
+</ul>
+<h2>9. Milestones</h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Deliverable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Phase 1</td>
+<td>Baseline models (Logistic Regression, SVM, Decision Tree) trained without PCA</td>
+</tr>
+<tr>
+<td>Phase 2</td>
+<td>Ensemble models (Random Forest, AdaBoost/XGBoost) added</td>
+</tr>
+<tr>
+<td>Phase 3</td>
+<td>PCA pipeline built and all models re-trained on PCA-transformed data</td>
+</tr>
+<tr>
+<td>Phase 4</td>
+<td>SHAP + LIME explainability added</td>
+</tr>
+<tr>
+<td>Phase 5</td>
+<td>ROC-AUC based comparison report (PCA vs. non-PCA) finalized</td>
+</tr>
+</tbody>
+</table>
+<h2>10. Risks &amp; Considerations</h2>
+<ul>
+<li><strong>Loss of interpretability with PCA:</strong> Principal components are linear combinations of original features, which can make SHAP/LIME explanations harder to map back to clinically meaningful features.</li>
+<li><strong>Class imbalance:</strong> If disease/no-disease classes are imbalanced, ROC-AUC should be reported alongside precision-recall curves for a fuller picture.</li>
+<li><strong>Overfitting in boosting models:</strong> AdaBoost/XGBoost can overfit on small clinical datasets; cross-validation is recommended.</li>
+</ul>
+<hr>
+<h2>11. PCA vs. Non-PCA: Comparative Analysis (Project Differentiation)</h2>
+<p>This section defines how the project will differentiate and report on model performance <strong>with PCA</strong> versus <strong>without PCA</strong>, using ROC-AUC as the comparison lens.</p>
+<h3>11.1 Without PCA (Original Feature Space)</h3>
+<ul>
+<li>All original clinical features (age, sex, chest pain type, resting BP, cholesterol, fasting blood sugar, resting ECG, max heart rate, exercise-induced angina, etc.) are retained.</li>
+<li><strong>Pros:</strong>
+<ul>
+<li>Full interpretability — every feature maps directly to a clinical measurement.</li>
+<li>SHAP/LIME explanations are directly meaningful to clinicians (&quot;high cholesterol contributed +0.12 to risk&quot;).</li>
+<li>No information loss from compression.</li>
+</ul>
+</li>
+<li><strong>Cons:</strong>
+<ul>
+<li>Higher dimensionality can mean slower training for some models (SVM, boosting).</li>
+<li>Risk of multicollinearity between correlated clinical features affecting linear models like Logistic Regression.</li>
+</ul>
+</li>
+</ul>
+<h3>11.2 With PCA (Reduced Feature Space)</h3>
+<ul>
+<li>Features are transformed into orthogonal principal components (e.g., retaining components that explain ~90–95% of variance).</li>
+<li><strong>Pros:</strong>
+<ul>
+<li>Removes multicollinearity between correlated features.</li>
+<li>Can speed up training and reduce overfitting risk, especially for high-variance models.</li>
+<li>Sometimes improves performance for models sensitive to correlated inputs (e.g., Logistic Regression, SVM).</li>
+</ul>
+</li>
+<li><strong>Cons:</strong>
+<ul>
+<li>Principal components are not directly interpretable — SHAP/LIME output becomes harder to translate to actual clinical features.</li>
+<li>Risk of discarding components that, while low-variance, may still carry clinically relevant signal.</li>
+<li>Adds a pipeline step that must be carefully validated (fit PCA only on training data, transform test data with the same components).</li>
+</ul>
+</li>
+</ul>
+<h3>11.3 Comparison Methodology</h3>
+<ol>
+<li>Train each of the 5 core models twice: once on the original feature set, once on the PCA-transformed feature set (same train/test split, same random seed).</li>
+<li>For each of the 10 resulting model configurations, compute the ROC-AUC score on the held-out test set.</li>
+<li>Plot <strong>ROC curves for all models on one chart for the non-PCA pipeline</strong>, and a second chart for the <strong>PCA pipeline</strong>, to visually compare discrimination ability.</li>
+<li>Overlay or tabulate ROC-AUC scores side-by-side (PCA vs. non-PCA) per model to identify:
+<ul>
+<li>Which models benefit from PCA (higher AUC).</li>
+<li>Which models degrade with PCA (lower AUC) — flagging a likely interpretability/performance trade-off.</li>
+</ul>
+</li>
+<li>Report the final recommendation: if AUC scores are comparable, prefer the <strong>non-PCA</strong> pipeline for interpretability (supports SHAP/LIME goals); if PCA shows a clear AUC improvement, document the trade-off explicitly for stakeholders.</li>
+</ol>
+<h3>11.4 Expected Output Format</h3>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>AUC (No PCA)</th>
+<th>AUC (With PCA)</th>
+<th>Difference</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Logistic Regression</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>SVM</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Decision Tree</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>Random Forest</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+<tr>
+<td>AdaBoost / XGBoost</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+<td>TBD</td>
+</tr>
+</tbody>
+</table>
+<p><em>(Table to be populated with actual results once experiments are run on the dataset. ROC curves for both pipelines should be generated and included alongside this table in the final report.)</em></p>
+<hr>
+<p><strong>End of Document</strong></p>
+
+</body></html>
