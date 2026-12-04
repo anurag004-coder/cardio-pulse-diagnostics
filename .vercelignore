@@ -1,0 +1,26 @@
+*.py
+*.csv
+*.xls
+*.pdf
+*.docx
+*.md
+*.jpeg
+Heart Disease Prediction — PRD.html
+src/
+__pycache__/
+.git/
+.gitignore
+requirements.txt
+outputs/raw_1025_benchmark/
+outputs/preview_*.png
+outputs/sem5_*.png
+outputs/frontend_*.png
+outputs/backend_pipeline_execution.png
+outputs/dataset_distributions.png
+outputs/feature_correlation_matrix.png
+outputs/pca_concept_diagram.png
+outputs/system_workflow_diagram.png
+outputs/roc_curves_no_pca.png
+outputs/roc_curves_with_pca.png
+outputs/*.csv
+outputs/*.json

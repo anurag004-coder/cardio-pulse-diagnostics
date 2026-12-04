@@ -3,6 +3,7 @@ __pycache__/
 *$py.class
 .DS_Store
 Thumbs.db
+.vercel/
 outputs/preview_*.png
 outputs/sem5_*.png
 outputs/frontend_screenshot.png
